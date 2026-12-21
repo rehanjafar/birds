@@ -571,6 +571,7 @@ click('json', () =>
 )
 click('png', () => {
   render()
+  viewer.draw(v, true)
   const c = document.createElement('canvas')
   c.width = canvas.width
   c.height = canvas.height + 66

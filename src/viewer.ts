@@ -117,14 +117,33 @@ export function createViewer(canvas: HTMLCanvasElement, labels: HTMLElement) {
     ray.setFromCamera(new T.Vector2(((px % (w / n)) * 2 * n) / w - 1, 1 - (2 * py) / h), cam)
     return ray.ray.intersectPlane(floor, new T.Vector3())
   }
-  function draw(v: Frame) {
+  let lastOrbit = 0,
+    lastYaw = NaN,
+    restore = 0,
+    slowFrames = 0,
+    ratio = 0
+  const fixed = new URLSearchParams(location.search).get('capture') === 'film'
+  // Keep projected coordinates in CSS pixels. Only lower raster resolution for sustained slow orbits.
+  function draw(v: Frame, full = false) {
+    clearTimeout(restore)
+    const now = performance.now(),
+      delta = now - lastOrbit
+    if (full || v.yaw === lastYaw || delta > 280) slowFrames = 0
+    else if (delta > 34) slowFrames++
+    lastOrbit = now
+    lastYaw = v.yaw
+    const fast = !fixed && slowFrames >= 3
+    const density = fast ? 0.56 : Math.min(window.devicePixelRatio, 1.65)
+    if (fast) restore = window.setTimeout(() => draw(v, true), 240)
+
     const width = canvas.clientWidth,
       height = canvas.clientHeight
     if (!width || !height) return
-    if (width !== w || height !== h) {
+    if (width !== w || height !== h || density !== ratio) {
       w = width
       h = height
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65))
+      ratio = density
+      renderer.setPixelRatio(density)
       renderer.setSize(w, h, false)
     }
     n = v.compare ? 2 : 1
@@ -219,7 +238,11 @@ export function createViewer(canvas: HTMLCanvasElement, labels: HTMLElement) {
     pick(px: number, py: number): Key | undefined {
       unproject(px, py)
       return ray.intersectObjects(
-        model.children.filter((m) => m.visible && !m.userData.passthrough),
+        model.children.filter((m) => {
+          if (n === 2 && m.userData.layer === 'door')
+            return m.userData.state === (px < w / 2 ? 'open' : 'closed')
+          return m.visible && !m.userData.passthrough
+        }),
         false,
       )[0]?.object.userData.key
     },
