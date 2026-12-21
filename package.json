@@ -1,0 +1,30 @@
+{
+  "name": "birds",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "lucide": "^0.544.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "playwright": "^1.56.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "scripts": {
+    "dev": "vite",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build": "tsc --noEmit && vite build --base=./ && node tools/portable.mjs",
+    "preview": "vite preview",
+    "check": "node tools/check.mjs",
+    "capture": "node tools/capture.mjs",
+    "benchmark": "node tools/benchmark.mjs",
+    "format": "prettier --write src tools tests index.html"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
