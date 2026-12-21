@@ -2,7 +2,7 @@ import { withBrowser, ready } from './browser.mjs'
 await withBrowser(async (browser, url) => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   await ready(page, url + '?capture=1')
-  await page.click('[data-mode="compare"]')
+  await page.click('[data-act="compare"]')
   console.log(
     await page.evaluate(async () => {
       const canvas = document.querySelector('#world'),
@@ -13,9 +13,9 @@ await withBrowser(async (browser, url) => {
       const start = performance.now()
       do {
         await new Promise(requestAnimationFrame)
-        window.birds.orbit(-1 + ((performance.now() - start) * Math.PI) / 15000)
+        window.birds.rotate(0.012)
         frames++
-      } while (performance.now() - start < 30000)
+      } while (performance.now() - start < 6000)
       const elapsed = (performance.now() - start) / 1000
       return { gpu, frames, elapsed, fps: frames / elapsed }
     }),

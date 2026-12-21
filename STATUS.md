@@ -1,17 +1,15 @@
-# Release checkpoint · 21 December 2026
+# Technical checkpoint
 
-Local prototype complete ahead of the three-day delivery target (December 24, contingency December 25). The GitHub branch contains source and reproduction scripts. The downloadable archive adds the production build, six 1080p chapter stills, one workspace screenshot and the silent film.
+21 December 2026. The workbench supersedes the two-room viewer. It runs locally, including from a self-contained HTML file. The source archive includes the Blender scene and GLB exports. The branch carries the generator and geometry manifest.
 
-## Decisions
+## Verified
 
-Selected the Borden case because one drawing and two witness accounts support an explicit, reproducible comparison. Unresolved status is historical, based on the September 2026 retrospective linked in README. No police confirmation of present activity. The model uses relative dimensions. No measured historical airflow, camera matching, probability inference or trajectory recovery is represented.
+- Blender 4.3.2 generated the scene. All 687 GLB element transforms agree with the source within 0.001 mm. This checks serialization precision only.
+- Node 24, 13 passing tests. Checks cover room and portal integrity, zero wind equilibrium, 36 weather combinations, pressure balance, vertical strip refinement, route detours, grid sensitivity, deterministic density, two sightline studies, acoustic spreading and baseline-corrected impulse.
+- TypeScript and Vite production build passed with a single-bundle size advisory. Offline Chromium 143 exercised both floor studies, a person-linked sample heatmap, paired door states, the CSV fixture, JSON download and restore, CSV download, the exploded site, and 390 × 844 layout.
+- Default model routes measure 5.2 m open versus 12.6 m closed. The initial dining eye sees 29 of 55 samples versus zero. These values are conditional on the supplied schematic.
+- Paired orbit measured 11.1 frames/s over six seconds using SwiftShader at 1440 × 900. A hardware GPU was unavailable. Times New Roman was absent on the test host. The CSS requests only that face and PNG export requires it. Native font rendering and PNG export remain unverified.
 
-## Verification log
+## Open limitations
 
-- Node 24.24.0. npm test passed 6 tests including seven 800 × 800 raster comparisons within 0.01 percentage points.
-- npm run build passed. Vite reported the single JS chunk size advisory. The self-contained file is under 1 MB.
-- npm run check passed in Chromium using software WebGL. Checked 1440 × 900 and 1280 × 800 chapter frames, a 390 × 844 viewport, synchronized comparison, point dragging, camera projection round-trips, keyboard controls, tour seeking, evidence, layers, all three exports, network-disabled file loading and the 2D fallback. Phone testing was emulated.
-- npm run benchmark returned 461 frames in 30.039 s (15.35 fps, 1440 × 900, linked comparison, ANGLE SwiftShader). The 30 fps target was missed. Live orbit resolution drops during slow rotations and returns to full quality at rest. No hardware GPU benchmark.
-- FPS=10 npm run capture produced a 90 s H.264 film, 1920 × 1080, 900 frames. Checked six stills and decoded start, comparison and ending frames. Film rendered before the final browser performance adjustments, which exclude film mode. The shot clock and evidence are unchanged.
-
-For a next pass, verify on a hardware GPU. Require independent room calibration before enabling real-world distances. No external site deployment or forensic sign-off.
+The site is a single-case demonstrator. No original horizontal registration, detailed cellar or attic survey, historical airflow readings, verified hourly weather, validated room CFD, measured acoustic transfer functions or calibrated impact data were available. Computation is local on the main thread. Scenarios share geometry with fixed ranges and do not infer independent evidence likelihoods. Source selection and windows need historical review. See README for model assumptions.

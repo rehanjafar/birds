@@ -2,13 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 const read = (p) => readFileSync(p, 'utf8')
 let html = read('dist/index.html')
-const licenses = [
-  'three',
-  'lucide',
-  '@fontsource-variable/inter',
-  '@fontsource-variable/source-serif-4',
-  '@fontsource/ibm-plex-mono',
-]
+const licenses = ['three', 'lucide']
   .map((name) => name + '\n' + read('node_modules/' + name + '/LICENSE'))
   .join('\n\n')
 html = html

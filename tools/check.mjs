@@ -1,102 +1,82 @@
-import { withBrowser, ready } from './browser.mjs'
-import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
-await withBrowser(async (browser, url) => {
-  const p = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } })
-  const errors = []
-  p.on('pageerror', (e) => errors.push(e.message))
-  p.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
-  })
-  p.setDefaultTimeout(10000)
-  await ready(p, url + '?capture=1')
-  assert.ok(!(await p.isVisible('#fallback')))
-  const shot = async (name) => p.screenshot({ path: 'captures/' + name + '.png' })
-  const seek = (t) => p.evaluate((t) => window.birds.seek(t), t)
-  const click = (selector) => p.locator(selector).first().click()
-  const value = () => p.textContent('#percent')
-  assert.equal(await value(), '40.0%')
-  await shot('workspace')
-  const checkProjection = async () => {
-    const error = await p.evaluate(() => window.birds.roundTrip())
-    assert.ok(error !== null && error < 1e-7)
-  }
-  await checkProjection()
-  await click('[data-state="closed"]')
-  assert.equal(await value(), '0.0%')
-  await click('[data-state="open"]')
-  await click('[data-mode="compare"]')
-  assert.ok(await p.isVisible('#split'))
-  await checkProjection()
-  assert.equal(await p.locator('.point:visible').count(), 2)
-  const pt = await p.locator('.point').first().boundingBox()
-  await p.mouse.move(pt.x + 8, pt.y + 8)
-  await p.mouse.down()
-  await p.mouse.move(pt.x + 52, pt.y - 48)
-  await p.mouse.up()
-  assert.notEqual(await value(), '40.0%')
-  await click('#reset')
-  await click('#evidence')
-  await click('#records [data-source="open"]')
-  assert.match(await p.textContent('dialog'), /Sullivan/)
-  await p.keyboard.press('Escape')
-  await click('#analysis')
-  assert.ok(await p.isVisible('#plot'))
-  await click('#scene')
-  await click('[data-layer="furniture"]')
-  assert.equal(await p.getAttribute('[data-layer="furniture"]', 'aria-pressed'), 'false')
-  await click('[data-layer="furniture"]')
-  for (const id of ['png', 'json', 'csv']) {
-    await click('#export')
-    const [download] = await Promise.all([p.waitForEvent('download'), click('#' + id)])
-    const data = await readFile(await download.path())
-    if (id === 'png') assert.equal(data.readUInt32BE(), 0x89504e47)
-    if (id === 'csv') assert.equal(data.toString().split('\n').length, 122)
-    if (id === 'json') assert.equal(JSON.parse(data).rooms.units, 'relative')
-  }
-  await click('#play')
-  await p.waitForTimeout(460)
-  await click('#play')
-  assert.ok(await p.isVisible('#caption'))
-  await p.keyboard.press('ArrowRight')
-  assert.equal(await p.textContent('#time'), '0:12')
-  for (const [width, height] of [
-    [1440, 900],
-    [1280, 800],
-  ]) {
-    await p.setViewportSize({ width, height })
-    for (const t of [4, 21, 33, 48, 65, 83]) {
-      await seek(t)
-      await shot('review-' + width + '-' + t)
-      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    }
-  }
-  await p.setViewportSize({ width: 390, height: 844 })
-  await click('#reset')
-  await click('[data-mode="compare"]')
-  await click('#choose [data-state="closed"]')
-  assert.equal(await value(), '0.0%')
-  await shot('phone')
-  await p.setViewportSize({ width: 1440, height: 900 })
-  await p.context().setOffline(true)
-  await ready(p, pathToFileURL(resolve('dist/Birds.html')).href + '?capture=1')
-  await click('[data-mode="plan"]')
-  assert.equal(await value(), '40.0%')
-  await p.addInitScript(() => {
-    const get = HTMLCanvasElement.prototype.getContext
-    HTMLCanvasElement.prototype.getContext = function (k, ...args) {
-      return k === 'webgl2' ? null : get.call(this, k, ...args)
-    }
-  })
-  await p.reload()
-  await p.waitForSelector('#fallback')
-  await click('[data-state="closed"]')
-  assert.equal(await value(), '0.0%')
-  await shot('fallback')
-  assert.deepEqual(errors, [])
-  console.log(
-    'PASS — workspace, A/B, drag, sources, analysis, layers, exports, tour, keyboard, 12 chapter frames, mobile, offline HTML, fallback',
-  )
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+await mkdir('captures', { recursive: true })
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
+  args: ['--enable-unsafe-swiftshader', '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader'],
 })
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  page.setDefaultTimeout(7500)
+  const errors = []
+  page.on('pageerror', (e) => {
+    errors.push(e)
+    console.error(e)
+  })
+  page.on('console', (e) => {
+    if (e.type() === 'error') console.error(e.text())
+  })
+  await page.context().setOffline(true)
+  await page.goto(pathToFileURL('dist/Birds.html').href)
+  await page.waitForFunction(() => window.birds !== undefined)
+  const act = (key) => page.locator('[data-act="' + key + '"]').click()
+  const shot = async (name) => {
+    await page.waitForTimeout(200)
+    await page.screenshot({ path: 'captures/' + name + '.png' })
+  }
+  await shot('workspace')
+  await act('person=0')
+  await act('personRoute')
+  assert.equal(await page.evaluate(() => window.birds.state.field), 1)
+  await shot('density')
+  await act('reset')
+  assert.equal(await page.isVisible('#failure'), false)
+  await act('compare')
+  await shot('paired')
+  assert.equal(await page.evaluate(() => window.birds.results.length), 2)
+  await act('compare')
+  for (let i = 1; i <= 5; i++) {
+    await act('mode=' + i)
+    await shot('mode' + i)
+    if (i === 1) {
+      await page.locator('[data-key=levelId]').first().selectOption('0')
+      await act('compare')
+      assert.equal(await page.evaluate(() => window.birds.results[1][1].rays.hits), 0)
+      await shot('door')
+      await act('compare')
+    }
+    if (i === 4) {
+      await page
+        .locator('#trace')
+        .setInputFiles({
+          name: 'fixture.csv',
+          mimeType: 'text/csv',
+          buffer: Buffer.from('ms,N\n-2,1\n-1,1\n0,1\n10,101\n20,1'),
+        })
+      await page.waitForFunction(() =>
+        document.querySelector('#traceout').textContent.includes('1.0000'),
+      )
+    }
+  }
+  await page.locator('[data-key=levelId]').first().selectOption('3')
+  await act('view=2')
+  await shot('site')
+  await act('reset')
+  await act('export')
+  for (const id of ['json', 'csv']) {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#' + id)])
+    assert.ok(await download.path())
+    if (id === 'json') await page.locator('#restore').setInputFiles(await download.path())
+    if (id === 'json') await act('export')
+  }
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('mobile')
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  assert.deepEqual(errors, [])
+  console.log('Offline Chromium checks passed')
+} finally {
+  await browser.close()
+}
